@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อนักเรียน - โรงเรียนบ้านดอยน้ำเพียงดิน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800">
+
+    <header class="bg-green-700 text-white text-center py-6 shadow-md border-b-4 border-green-600">
+        <h1 class="text-3xl font-bold tracking-wide"><i class="fa-solid fa-graduation-cap mr-2"></i>ระบบเช็คชื่อนักเรียน</h1>
+        <p class="text-lg text-green-100 mt-1">โรงเรียนบ้านดอยน้ำเพียงดิน</p>
+    </header>
+
+    <nav class="bg-white shadow-sm max-w-6xl mx-auto mt-4 rounded-lg flex flex-wrap p-2 justify-around gap-2 border border-gray-200">
+        <button onclick="switchPage('attendance-page')" class="nav-btn bg-green-50 text-green-700 px-4 py-2 rounded-md font-semibold flex items-center gap-2 border border-green-200 transition-all"><i class="fa-solid fa-clipboard-user"></i> เช็คชื่อนักเรียน</button>
+        <button onclick="switchPage('history-page'); loadHistory();" class="nav-btn text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-md font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> ประวัติการเช็คชื่อ</button>
+        <button onclick="switchPage('stats-page'); loadStats();" class="nav-btn text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-md font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-chart-pie"></i> สถิติรายบุคคล</button>
+        <button onclick="switchPage('student-management-page'); renderStudentManagementList();" class="nav-btn text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-md font-semibold flex items-center gap-2 transition-all"><i class="fa-solid fa-user-plus"></i> จัดการรายชื่อนักเรียน</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4">
+        
+        <section id="attendance-page" class="page-section">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1"><i class="fa-solid fa-calendar text-green-600 mr-1"></i> เลือกวันที่</label>
+                    <input type="date" id="att-date" class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1"><i class="fa-solid fa-users text-green-600 mr-1"></i> เลือกชั้นเรียน</label>
+                    <select id="att-class" onchange="filterAttendanceStudents()" class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:outline-none">
+                        </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1"><i class="fa-solid fa-book text-green-600 mr-1"></i> เลือกวิชา</label>
+                    <select id="att-subject" class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:outline-none">
+                        </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-700 text-lg"><i class="fa-solid fa-list-check text-green-600 mr-2"></i>รายชื่อนักเรียน</h3>
+                    <span id="student-count-badge" class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded">0 คน</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 text-center w-20">เลขที่</th>
+                                <th class="py-3 px-6">ชื่อ-นามสกุล</th>
+                                <th class="py-3 px-6 text-center w-1/2">สถานะการมาเรียน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-table-body" class="text-gray-600 text-sm font-light">
+                            </tbody>
+                    </table>
+                </div>
+                <div class="p-6 text-right bg-gray-50 border-t border-gray-200">
+                    <button onclick="saveAttendance()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-lg shadow inline-flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูล
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="history-page" class="page-section hidden">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-green-600"></i>สถานะและรายละเอียดการบันทึกทั้งหมด</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 text-sm">
+                                <th class="py-3 px-4">วันที่บันทึก</th>
+                                <th class="py-3 px-4">ชั้นเรียน</th>
+                                <th class="py-3 px-4">วิชา</th>
+                                <th class="py-3 px-4 text-center">มา / สาย / ลา / ขาด</th>
+                                <th class="py-3 px-4 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="stats-page" class="page-section hidden">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-green-600"></i>สถิติรายบุคคล</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">เลือกชั้นเรียน</label>
+                        <select id="stats-class" onchange="loadStats()" class="w-full p-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"></select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 text-sm">
+                                <th class="py-3 px-4 text-center w-16">เลขที่</th>
+                                <th class="py-3 px-4">ชื่อ-นามสกุล</th>
+                                <th class="py-3 px-4 text-center text-green-600">มา (ครั้ง)</th>
+                                <th class="py-3 px-4 text-center text-yellow-600">สาย (ครั้ง)</th>
+                                <th class="py-3 px-4 text-center text-blue-600">ลา (ครั้ง)</th>
+                                <th class="py-3 px-4 text-center text-red-600">ขาด (ครั้ง)</th>
+                                <th class="py-3 px-4 text-center">ร้อยละการมาเรียน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stats-table-body" class="text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="student-management-page" class="page-section hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 h-fit">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-user-plus text-green-600"></i>เพิ่มรายชื่อนักเรียน</h2>
+                    <form id="add-student-form" onsubmit="addStudent(event)">
+                        <div class="mb-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">ชั้นเรียน</label>
+                            <select id="add-class" class="w-full p-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" required></select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">เลขที่</label>
+                            <input type="number" id="add-id" min="1" class="w-full p-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">ชื่อ-นามสกุล</label>
+                            <input type="text" id="add-name" placeholder="เด็กชายสมชาย ดีใจ" class="w-full p-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" required>
+                        </div>
+                        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg transition-all shadow"><i class="fa-solid fa-plus mr-1"></i> เพิ่มนักเรียน</button>
+                    </form>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 lg:col-span-2">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-users-gear text-green-600"></i>รายชื่อนักเรียนทั้งหมดในระบบ</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-600 text-sm">
+                                    <th class="py-3 px-4">ชั้นเรียน</th>
+                                    <th class="py-3 px-4 text-center">เลขที่</th>
+                                    <th class="py-3 px-4">ชื่อ-นามสกุล</th>
+                                    <th class="py-3 px-4 text-center">การจัดการ</th>
+                                </tr>
+                             Clyde                            </thead>
+                            <tbody id="mgmt-table-body" class="text-sm">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast" class="fixed bottom-5 right-5 bg-green-600 text-white px-6 py-3 rounded-xl shadow-xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i class="fa-solid fa-circle-check text-xl"></i>
+        <span id="toast-message" class="font-semibold">บันทึกเรียบร้อย</span>
+    </div>
+
+    <script>
+        // --- DATA CONSTANTS ---
+        const CLASSES = ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6", "ม.1", "ม.2", "ม.3"];
+        const SUBJECTS = [
+            "ภาษาไทย", "คณิตศาสตร์", "วิทยาศาสตร์", "วิทยาการคำนวณ", 
+            "สังคมศึกษา", "ประวัติศาสตร์", "ภาษาอังกฤษ", "ภาษาอังกฤษเพิ่มเติม", 
+            "ศิลปะ", "พลศึกษา-สุขศึกษา", "การงานอาชีพ", "งานเกษตร", 
+            "การป้องกันการทุจริต", "หน้าที่พลเมือง"
+        ];
+
+        // --- INITIAL SEED DATA (กรณีเปิดใช้ครั้งแรกและไม่มีข้อมูลในคลัง) ---
+        const DEFAULT_STUDENTS = [
+            { id: 1, name: "เด็กชายสมชาย หมายมั่น", grade: "ป.1" },
+            { id: 2, name: "เด็กหญิงสมศรี มีสุข", grade: "ป.1" },
+            { id: 1, name: "เด็กชายกิตติศักดิ์ เรียนดี", grade: "ม.3" },
+            { id: 2, name: "เด็กหญิงนภัสสร รุ่งเรือง", grade: "ม.3" }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let students = JSON.parse(localStorage.getItem('school_students')) || DEFAULT_STUDENTS;
+        let attendanceRecords = JSON.parse(localStorage.getItem('school_attendance')) || [];
+
+        // --- INITIALIZATION ---
+        document.addEventListener("DOMContentLoaded", () => {
+            // Set current date input default to today
+            document.getElementById('att-date').value = new Date().toISOString().split('T')[0];
+            
+            // Populate Dropdowns
+            initDropdowns();
+            // Fresh Render
+            filterAttendanceStudents();
+            // Save initial sample data if localstorage empty
+            saveToLocalStorage();
+        });
+
+        function saveToLocalStorage() {
+            localStorage.setItem('school_students', JSON.stringify(students));
+            localStorage.setItem('school_attendance', JSON.stringify(attendanceRecords));
+        }
+
+        function initDropdowns() {
+            const attClass = document.getElementById('att-class');
+            const addClass = document.getElementById('add-class');
+            const statsClass = document.getElementById('stats-class');
+            const attSubject = document.getElementById('att-subject');
+
+            CLASSES.forEach(c => {
+                attClass.innerHTML += `<option value="${c}">${c}</option>`;
+                addClass.innerHTML += `<option value="${c}">${c}</option>`;
+                statsClass.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+
+            SUBJECTS.forEach(s => {
+                attSubject.innerHTML += `<option value="${s}">${s}</option>`;
+            });
+        }
+
+        // --- ROUTING / PAGE SWITCHER ---
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(section => section.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            // Highlight active button style
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn text-gray-600 hover:bg-gray-100 px-4 py-2 rounded-md font-semibold flex items-center gap-2 transition-all";
+            });
+            event.currentTarget.className = "nav-btn bg-green-50 text-green-700 px-4 py-2 rounded-md font-semibold flex items-center gap-2 border border-green-200 transition-all";
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // --- ATTENDANCE TAB LOGIC ---
+        function filterAttendanceStudents() {
+            const selectedClass = document.getElementById('att-class').value;
+            const filtered = students.filter(s => s.grade === selectedClass).sort((a,b) => a.id - b.id);
+            
+            document.getElementById('student-count-badge').innerText = `${filtered.length} คน`;
+            const tbody = document.getElementById('attendance-table-body');
+            tbody.innerHTML = '';
+
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="text-center py-8 text-gray-400 font-medium">ไม่พบรายชื่อนักเรียนในชั้นเรียนนี้ (กรุณาไปที่หน้าจัดการรายชื่อเพื่อเพิ่มนักเรียน)</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(student => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td class="py-4 px-6 text-center font-semibold text-gray-700">${student.id}</td>
+                        <td class="py-4 px-6 font-medium text-gray-900">${student.name}</td>
+                        <td class="py-4 px-6 text-center">
+                            <div class="inline-flex rounded-md shadow-sm" role="group">
+                                <label class="cursor-pointer bg-white hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 border border-gray-200 rounded-l-md transition-colors flex items-center gap-1">
+                                    <input type="radio" name="status-${student.id}-${student.grade}" value="มา" checked class="accent-green-600"> มา
+                                </label>
+                                <label class="cursor-pointer bg-white hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 border-t border-b border-r border-gray-200 transition-colors flex items-center gap-1">
+                                    <input type="radio" name="status-${student.id}-${student.grade}" value="สาย" class="accent-yellow-500"> สาย
+                                </label>
+                                <label class="cursor-pointer bg-white hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 border-t border-b border-r border-gray-200 transition-colors flex items-center gap-1">
+                                    <input type="radio" name="status-${student.id}-${student.grade}" value="ลา" class="accent-blue-500"> ลา
+                                </label>
+                                <label class="cursor-pointer bg-white hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 border-t border-b border-r border-gray-200 rounded-r-md transition-colors flex items-center gap-1">
+                                    <input type="radio" name="status-${student.id}-${student.grade}" value="ขาด" class="accent-red-500"> ขาด
+                                </label>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function saveAttendance() {
+            const date = document.getElementById('att-date').value;
+            const grade = document.getElementById('att-class').value;
+            const subject = document.getElementById('att-subject').value;
+
+            if(!date) { alert('กรุณาเลือกวันที่บันทึก'); return; }
+
+            const filteredStudents = students.filter(s => s.grade === grade);
+            if(filteredStudents.length === 0) { alert('ไม่มีรายชื่อนักเรียนสำหรับบันทึก'); return; }
+
+            const records = [];
+            filteredStudents.forEach(student => {
+                const radios = document.getElementsByName(`status-${student.id}-${grade}`);
+                let status = "มา";
+                for (const radio of radios) {
+                    if (radio.checked) { status = radio.value; break; }
+                }
+                records.push({ studentId: student.id, studentName: student.name, status: status });
+            });
+
+            // ค้นหารายการเดิมซ้ำเพื่ออัปเดต (หากครูทำการเช็คซ้ำตัวเดิมในวันและวิชาเดียวกัน)
+            const existingIndex = attendanceRecords.findIndex(r => r.date === date && r.grade === grade && r.subject === subject);
+            
+            const recordGroup = { date, grade, subject, data: records };
+            if(existingIndex > -1) {
+                attendanceRecords[existingIndex] = recordGroup;
+            } else {
+                attendanceRecords.push(recordGroup);
+            }
+
+            saveToLocalStorage();
+            showToast("บันทึกเรียบร้อย");
+        }
+
+        // --- HISTORY TAB LOGIC ---
+        function loadHistory() {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+
+            if(attendanceRecords.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-gray-400">ยังไม่มีประวัติการบันทึกข้อมูล</td></tr>`;
+                return;
+            }
+
+            // จัดเรียงตามวันล่าสุดขึ้นก่อน
+            const sortedRecords = [...attendanceRecords].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            sortedRecords.forEach((record, index) => {
+                const count = record.data.reduce((acc, curr) => {
+                    acc[curr.status] = (acc[curr.status] || 0) + 1;
+                    return acc;
+                }, { "มา":0, "สาย":0, "ลา":0, "ขาด":0 });
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-200 hover:bg-gray-50">
+                        <td class="py-3 px-4 font-semibold">${record.date}</td>
+                        <td class="py-3 px-4">${record.grade}</td>
+                        <td class="py-3 px-4 font-medium text-green-700">${record.subject}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="text-green-600 font-bold mx-1">ม:${count["มา"]}</span>
+                            <span class="text-yellow-600 font-bold mx-1">ส:${count["สาย"]}</span>
+                            <span class="text-blue-600 font-bold mx-1">ล:${count["ลา"]}</span>
+                            <span class="text-red-600 font-bold mx-1">ข:${count["ขาด"]}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteHistory(${index})" class="text-red-500 hover:text-red-700 transition-colors"><i class="fa-solid fa-trash-can"></i> ลบ</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteHistory(index) {
+            if(confirm("คุณต้องการลบข้อมูลประวัตินี้ใช่หรือไม่?")) {
+                attendanceRecords.splice(index, 1);
+                saveToLocalStorage();
+                loadHistory();
+                showToast("ลบประวัติเรียบร้อย");
+            }
+        }
+
+        // --- STATISTICS TAB LOGIC ---
+        function loadStats() {
+            const selectedClass = document.getElementById('stats-class').value;
+            const filteredStudents = students.filter(s => s.grade === selectedClass).sort((a,b) => a.id - b.id);
+            const tbody = document.getElementById('stats-table-body');
+            tbody.innerHTML = '';
+
+            if(filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400">ไม่พบรายชื่อนักเรียนในการดึงสถิติ</td></tr>`;
+                return;
+            }
+
+            filteredStudents.forEach(student => {
+                let stats = { "มา":0, "สาย":0, "ลา":0, "ขาด":0 };
+                let totalSubjectsChecked = 0;
+
+                attendanceRecords.forEach(record => {
+                    if(record.grade === selectedClass) {
+                        const match = record.data.find(d => d.studentId === student.id);
+                        if(match) {
+                            stats[match.status]++;
+                            totalSubjectsChecked++;
+                        }
+                    }
+                });
+
+                // คำนวณร้อยละการเข้าเรียน (มา+สาย นับเป็นการเข้าเรียน)
+                const attended = stats["มา"] + stats["สาย"];
+                const percentage = totalSubjectsChecked > 0 ? ((attended / totalSubjectsChecked) * 100).toFixed(1) : "0.0";
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                        <td class="py-3 px-4 text-center font-bold">${student.id}</td>
+                        <td class="py-3 px-4 font-medium">${student.name}</td>
+                        <td class="py-3 px-4 text-center text-green-600 font-semibold">${stats["มา"]}</td>
+                        <td class="py-3 px-4 text-center text-yellow-600 font-semibold">${stats["สาย"]}</td>
+                        <td class="py-3 px-4 text-center text-blue-600 font-semibold">${stats["ลา"]}</td>
+                        <td class="py-3 px-4 text-center text-red-600 font-semibold">${stats["ขาด"]}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-1 rounded text-xs font-bold ${percentage >= 80 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${percentage}%
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- STUDENT MANAGEMENT TAB LOGIC ---
+        function renderStudentManagementList() {
+            const tbody = document.getElementById('mgmt-table-body');
+            tbody.innerHTML = '';
+
+            // เรียงลำดับตามชั้นเรียนและเลขที่
+            const sorted = [...students].sort((a,b) => {
+                if(a.grade !== b.grade) return a.grade.localeCompare(b.grade);
+                return a.id - b.id;
+            });
+
+            sorted.forEach(student => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                        <td class="py-3 px-4 font-semibold text-green-700">${student.grade}</td>
+                        <td class="py-3 px-4 text-center">${student.id}</td>
+                        <td class="py-3 px-4 font-medium">${student.name}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="removeStudent('${student.grade}', ${student.id})" class="text-red-500 hover:text-red-700 font-medium transition-all">
+                                <i class="fa-solid fa-user-minus"></i> ลบออก
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function addStudent(e) {
+            e.preventDefault();
+            const grade = document.getElementById('add-class').value;
+            const id = parseInt(document.getElementById('add-id').value);
+            const name = document.getElementById('add-name').value.trim();
+
+            // เช็คเลขที่ซ้ำในชั้นเดียวกัน
+            const exists = students.some(s => s.grade === grade && s.id === id);
+            if(exists) {
+                alert(`ชั้นเรียน ${grade} มีนักเรียนเลขที่ ${id} อยู่ในระบบแล้ว`);
+                return;
+            }
+
+            students.push({ id, name, grade });
+            saveToLocalStorage();
+            renderStudentManagementList();
+            filterAttendanceStudents(); // Update main attendance pool
+            
+            // รีเซ็ตฟอร์มกรอกชื่อ
+            document.getElementById('add-id').value = id + 1; // เพิ่มเลขที่ถัดไปให้คุณครูอัตโนมัติเพื่อความสะดวก
+            document.getElementById('add-name').value = '';
+            showToast("เพิ่มรายชื่อสำเร็จ");
+        }
+
+        function removeStudent(grade, id) {
+            if(confirm(`ยืนยันที่จะลบนักเรียนเลขที่ ${id} ชั้น ${grade} ออกจากระบบถาวรหรือไม่?`)) {
+                students = students.filter(s => !(s.grade === grade && s.id === id));
+                saveToLocalStorage();
+                renderStudentManagementList();
+                filterAttendanceStudents();
+                showToast("ลบรายชื่อนักเรียนแล้ว");
+            }
+        }
+    </script>
+</body>
+</html>
